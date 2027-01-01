@@ -57,6 +57,7 @@ jobs:
           layout = layout.replace("WEEKDAYS", weekdays).replace("ROWS", "".join(rows)).replace("SEGMENTS", segments)
           (root / "res/layout/calendar_widget.xml").write_text(layout)
           (root / "res/drawable/day_today.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#FF5794F5"/><corners android:radius="22dp"/></shape>')
+          (root / "res/drawable/day_normal.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#00000000"/></shape>')
           (root / "res/drawable/segment_empty.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#FF303039"/><corners android:radius="5dp"/></shape>')
           (root / "res/drawable/segment_filled.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#FF5794F5"/><corners android:radius="5dp"/></shape>')
           provider = """package com.soulcalendar
@@ -73,7 +74,7 @@ jobs:
             override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) { ids.forEach { update(context, manager, it) } }
             override fun onReceive(context: Context, intent: Intent) {
               super.onReceive(context, intent)
-              if (intent.action in listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) {
+              if (intent.action in listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_TICK)) {
                 val manager = AppWidgetManager.getInstance(context)
                 val component = android.content.ComponentName(context, CalendarWidgetProvider::class.java)
                 manager.getAppWidgetIds(component).forEach { update(context, manager, it) }
@@ -96,7 +97,7 @@ jobs:
                   views.setTextViewText(viewId, shown.toString())
                   val isToday = inMonth && day == today.dayOfMonth
                   views.setTextColor(viewId, if (isToday) android.graphics.Color.WHITE else if (inMonth) android.graphics.Color.rgb(230,230,235) else android.graphics.Color.rgb(104,106,115))
-                  if (isToday) views.setInt(viewId, "setBackgroundResource", R.drawable.day_today) else views.setInt(viewId, "setBackgroundResource", 0)
+                  views.setInt(viewId, "setBackgroundResource", if (isToday) R.drawable.day_today else R.drawable.day_normal)
                 }
                 val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
                 views.setTextViewText(R.id.percent, "$progress%")
