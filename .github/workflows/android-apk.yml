@@ -45,27 +45,27 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           root = Path("source/SoulCalendar/app/src/main")
-          ids = "\n".join(f'                      <TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="14dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="10sp" />' for i in range(42))
+          ids = "\n".join(f'                      <TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="16sp" />' for i in range(42))
           rows = []
           for w in range(6):
-              cells = "\n".join(f'                      <TextView android:id="@+id/day_{w*7+d}" android:layout_width="0dp" android:layout_height="14dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="10sp" />' for d in range(7))
-              rows.append(f'<LinearLayout android:layout_width="match_parent" android:layout_height="14dp" android:orientation="horizontal">{cells}</LinearLayout>')
-          weekdays = "".join(f'<TextView android:layout_width="0dp" android:layout_height="18dp" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="#FF92929D" android:textStyle="bold" android:textSize="11sp" />' for d in ["П","В","С","Ч","П","С","В"])
-          segs = "".join(f'<TextView android:id="@+id/seg_{i}" android:layout_width="0dp" android:layout_height="12dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:background="@drawable/segment_empty" />' for i in range(12))
+              cells = "\n".join(f'                      <TextView android:id="@+id/day_{w*7+d}" android:layout_width="0dp" android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="16sp" />' for d in range(7))
+              rows.append(f'<LinearLayout android:layout_width="match_parent" android:layout_height="23dp" android:orientation="horizontal">{cells}</LinearLayout>')
+          weekdays = "".join(f'<TextView android:layout_width="0dp" android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="#FF92929D" android:textStyle="bold" android:textSize="16sp" />' for d in ["П","В","С","Ч","П","С","В"])
+          segs = "".join(f'<TextView android:id="@+id/seg_{i}" android:layout_width="0dp" android:layout_height="15dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/segment_empty" />' for i in range(13))
           layout = f"""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent" android:layout_height="match_parent"
               android:orientation="horizontal" android:gravity="center_vertical"
               android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="4dp" android:paddingBottom="4dp"
               android:background="@drawable/widget_bg">
             <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.18" android:orientation="vertical" android:gravity="center_vertical">
-              <TextView android:id="@+id/month" android:layout_width="match_parent" android:layout_height="20dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="14sp" android:textStyle="bold" android:letterSpacing="0.04" />
-              <LinearLayout android:layout_width="match_parent" android:layout_height="18dp" android:orientation="horizontal">{weekdays}</LinearLayout>
+              <TextView android:id="@+id/month" android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="21sp" android:textStyle="bold" android:letterSpacing="0.04" />
+              <LinearLayout android:layout_width="match_parent" android:layout_height="23dp" android:orientation="horizontal">{weekdays}</LinearLayout>
               {''.join(rows)}
             </LinearLayout>
             <TextView android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="12dp" android:layout_marginEnd="18dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:background="#FF303039" android:text="" />
             <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.92" android:orientation="vertical" android:gravity="center">
-              <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="48sp" android:fontFamily="sans" android:includeFontPadding="false" />
-              <LinearLayout android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="12dp" android:orientation="horizontal">{segs}</LinearLayout>
+              <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="76sp" android:fontFamily="sans" android:includeFontPadding="false" />
+              <LinearLayout android:layout_width="match_parent" android:layout_height="18dp" android:layout_marginTop="18dp" android:orientation="horizontal">{segs}</LinearLayout>
             </LinearLayout>
           </LinearLayout>"""
           (root / "res/layout/calendar_widget.xml").write_text(layout)
@@ -124,8 +124,8 @@ jobs:
                       }
                       val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
                       views.setTextViewText(R.id.percent, "$progress%")
-                      val filled = (progress * 12 + 99) / 100
-                      for (i in 0 until 12) {
+                      val filled = (progress * 13 + 99) / 100
+                      for (i in 0 until 13) {
                           val viewId = context.resources.getIdentifier("seg_$i", "id", context.packageName)
                           views.setInt(viewId, "setBackgroundResource", if (i < filled) R.drawable.segment_filled else R.drawable.segment_empty)
                       }
