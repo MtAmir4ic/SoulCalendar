@@ -45,20 +45,20 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           root = Path("source/SoulCalendar/app/src/main")
-          ids = "\n".join(f'                      <TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="12sp" />' for i in range(42))
+          ids = "\n".join(f'                      <TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="12dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="10sp" />' for i in range(42))
           rows = []
           for w in range(6):
-              cells = "\n".join(f'                      <TextView android:id="@+id/day_{w*7+d}" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="12sp" />' for d in range(7))
-              rows.append(f'<LinearLayout android:layout_width="match_parent" android:layout_height="28dp" android:orientation="horizontal">{cells}</LinearLayout>')
-          weekdays = "".join(f'<TextView android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="#FF92929D" android:textStyle="bold" android:textSize="11sp" />' for d in ["П","В","С","Ч","П","С","В"])
+              cells = "\n".join(f'                      <TextView android:id="@+id/day_{w*7+d}" android:layout_width="0dp" android:layout_height="12dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="10sp" />' for d in range(7))
+              rows.append(f'<LinearLayout android:layout_width="match_parent" android:layout_height="12dp" android:orientation="horizontal">{cells}</LinearLayout>')
+          weekdays = "".join(f'<TextView android:layout_width="0dp" android:layout_height="14dp" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="#FF92929D" android:textStyle="bold" android:textSize="11sp" />' for d in ["П","В","С","Ч","П","С","В"])
           segs = "".join(f'<TextView android:id="@+id/seg_{i}" android:layout_width="0dp" android:layout_height="12dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:background="@drawable/segment_empty" />' for i in range(12))
           layout = f"""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent" android:layout_height="match_parent"
               android:orientation="horizontal" android:gravity="center_vertical"
-              android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="12dp" android:paddingBottom="12dp"
+              android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="2dp" android:paddingBottom="2dp"
               android:background="@drawable/widget_bg">
             <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.18" android:orientation="vertical" android:gravity="center_vertical">
-              <TextView android:id="@+id/month" android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="16sp" android:textStyle="bold" android:letterSpacing="0.04" />
+              <TextView android:id="@+id/month" android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.04" />
               <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:orientation="horizontal">{weekdays}</LinearLayout>
               {''.join(rows)}
             </LinearLayout>
