@@ -31,6 +31,15 @@ jobs:
           echo "=== WIDGET PROVIDER SOURCES ==="
           find source/SoulCalendar/app/src -type f \\( -name '*.kt' -o -name '*.java' -o -name '*.xml' \\) -print0 | xargs -0 grep -lE 'AppWidgetProvider|RemoteViews|onUpdate' | while read f; do echo "=== $f ==="; cat "$f"; done
 
+      - name: Dump widget source for diagnosis
+        run: |
+          echo "=== ALL PROJECT FILES ==="
+          find source -type f | sort
+          echo "=== MANIFESTS AND WIDGET XML ==="
+          find source -type f \( -name 'AndroidManifest.xml' -o -name '*widget*.xml' \) -print -exec cat {} \;
+          echo "=== KOTLIN/JAVA SOURCES ==="
+          find source -type f \( -name '*.kt' -o -name '*.java' \) -print -exec cat {} \;
+
       - name: Align Java and Kotlin JVM targets
         run: |
           python3 - <<'PY'
