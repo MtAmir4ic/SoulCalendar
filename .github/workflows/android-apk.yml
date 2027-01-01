@@ -80,14 +80,15 @@ jobs:
                       android:textColor="#FFE6E6EB"
                       android:textSize="8sp"/>
               </LinearLayout>
-              <View
+              <TextView
                   android:layout_width="1dp"
                   android:layout_height="match_parent"
                   android:background="#FF34343D"
                   android:layout_marginStart="7dp"
                   android:layout_marginEnd="12dp"
                   android:layout_marginTop="8dp"
-                  android:layout_marginBottom="8dp"/>
+                  android:layout_marginBottom="8dp"
+                  android:text=""/>
               <LinearLayout
                   android:layout_width="0dp"
                   android:layout_height="match_parent"
