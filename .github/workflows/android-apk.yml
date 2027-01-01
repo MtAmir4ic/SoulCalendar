@@ -138,6 +138,31 @@ jobs:
           print("Generated fixed 7x6 calendar grid and 12 separate progress segments.")
           PY
 
+      - name: Prevent text clipping and enforce reference widget size
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/SoulCalendar/app/src/main/res")
+          layout = root / "layout/calendar_widget.xml"
+          s = layout.read_text()
+          s = s.replace('android:layout_height="28dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="21sp"', 'android:layout_height="24dp" android:gravity="center_vertical|start" android:singleLine="true" android:ellipsize="none" android:textColor="#FFF2F2F5" android:textSize="19sp"')
+          s = s.replace('android:layout_height="23dp" android:orientation="horizontal"', 'android:layout_height="20dp" android:orientation="horizontal"')
+          s = s.replace('android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="16sp"', 'android:layout_height="20dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="14sp"')
+          s = s.replace('android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:text=', 'android:layout_height="20dp" android:layout_weight="1" android:gravity="center" android:text=')
+          s = s.replace('android:textSize="16sp" />', 'android:textSize="14sp" />')
+          s = s.replace('android:textSize="76sp"', 'android:textSize="56sp"')
+          s = s.replace('android:layout_marginTop="18dp"', 'android:layout_marginTop="12dp"')
+          layout.write_text(s)
+          info = root / "xml/calendar_widget_info.xml"
+          info.write_text("""<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="330dp" android:minHeight="180dp"
+              android:targetCellWidth="6" android:targetCellHeight="3"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/calendar_widget"
+              android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+              android:description="@string/widget_description"/>""")
+          print("Applied compact, non-clipping dimensions for a 6x3 widget.")
+          PY
+
       - name: Align Java and Kotlin JVM targets
         run: |
           python3 - <<'PY'
