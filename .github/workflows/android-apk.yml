@@ -3,8 +3,7 @@ name: Build Soul Calendar APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
 
 permissions:
   contents: read
@@ -12,70 +11,62 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Download repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Extract SoulCalendar project
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
         run: |
           mkdir -p source
           unzip -q SoulCalendar_fixed.zip -d source
 
-      - name: Inspect widget source
+      - name: Rebuild widget layout to match reference
+        shell: bash
         run: |
-          echo "=== SOURCE FILES ==="
-          find source/SoulCalendar/app/src -type f | sort
-          echo "=== MANIFEST ==="
-          find source/SoulCalendar/app/src -name AndroidManifest.xml -print -exec cat {} +
-          echo "=== WIDGET PROVIDER SOURCES ==="
-          cat source/SoulCalendar/app/src/main/java/com/soulcalendar/CalendarWidgetProvider.kt
-
-      - name: Dump widget source for diagnosis
-        run: |
-          echo "=== ALL PROJECT FILES ==="
-          find source -type f | sort
-          echo "=== MANIFESTS AND WIDGET XML ==="
-          find source -type f \( -name 'AndroidManifest.xml' -o -name '*widget*.xml' \) -print -exec cat {} \;
-          echo "=== KOTLIN/JAVA SOURCES ==="
-          find source -type f \( -name '*.kt' -o -name '*.java' \) -print -exec cat {} \;
-
-      - name: Build precise calendar grid with launcher-safe RemoteViews
-        run: |
+          ROOT=source/SoulCalendar/app/src/main
+          mkdir -p "$ROOT/res/layout" "$ROOT/res/drawable"
           python3 - <<'PY'
           from pathlib import Path
           root = Path("source/SoulCalendar/app/src/main")
-          ids = "\n".join(f'                      <TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="16sp" />' for i in range(42))
           rows = []
-          for w in range(6):
-              cells = "\n".join(f'                      <TextView android:id="@+id/day_{w*7+d}" android:layout_width="0dp" android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="16sp" />' for d in range(7))
-              rows.append(f'<LinearLayout android:layout_width="match_parent" android:layout_height="23dp" android:orientation="horizontal">{cells}</LinearLayout>')
-          weekdays = "".join(f'<TextView android:layout_width="0dp" android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="#FF92929D" android:textStyle="bold" android:textSize="16sp" />' for d in ["П","В","С","Ч","П","С","В"])
-          segs = "".join(f'<TextView android:id="@+id/seg_{i}" android:layout_width="0dp" android:layout_height="15dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/segment_empty" />' for i in range(13))
-          layout = f"""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent" android:layout_height="match_parent"
-              android:orientation="horizontal" android:gravity="center_vertical"
-              android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="4dp" android:paddingBottom="4dp"
-              android:background="@drawable/widget_bg">
+          for r in range(6):
+              cells = []
+              for c in range(7):
+                  i = r * 7 + c
+                  cells.append(f'<TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE7E7EC" android:textSize="18sp" android:textStyle="bold"/>')
+              rows.append('<LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal">' + ''.join(cells) + '</LinearLayout>')
+          weekdays = ''.join(f'<TextView android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:text="{d}" android:textColor="#FF92939C" android:textSize="18sp" android:textStyle="bold"/>' for d in ["П","В","С","Ч","П","С","В"])
+          segments = ''.join(f'<View android:id="@+id/seg_{i}" android:layout_width="0dp" android:layout_height="18dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/segment_empty"/>' for i in range(13))
+          layout = """<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingStart="28dp" android:paddingEnd="28dp" android:paddingTop="12dp" android:paddingBottom="12dp"
+            android:background="@drawable/widget_bg">
             <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.18" android:orientation="vertical" android:gravity="center_vertical">
-              <TextView android:id="@+id/month" android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="21sp" android:textStyle="bold" android:letterSpacing="0.04" />
-              <LinearLayout android:layout_width="match_parent" android:layout_height="23dp" android:orientation="horizontal">{weekdays}</LinearLayout>
-              {''.join(rows)}
+              <TextView android:id="@+id/month" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical|start" android:includeFontPadding="false" android:singleLine="true" android:textColor="#FFF2F2F5" android:textSize="25sp" android:textStyle="bold" android:letterSpacing="0.035"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal">WEEKDAYS</LinearLayout>
+              ROWS
             </LinearLayout>
-            <TextView android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="12dp" android:layout_marginEnd="18dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:background="#FF303039" android:text="" />
+            <View android:layout_width="1dp" android:layout_height="86%" android:layout_marginStart="16dp" android:layout_marginEnd="24dp" android:background="#FF34343D"/>
             <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.92" android:orientation="vertical" android:gravity="center">
-              <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="76sp" android:fontFamily="sans" android:includeFontPadding="false" />
-              <LinearLayout android:layout_width="match_parent" android:layout_height="18dp" android:layout_marginTop="18dp" android:orientation="horizontal">{segs}</LinearLayout>
+              <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="82sp" android:fontFamily="sans"/>
+              <LinearLayout android:id="@+id/segments" android:layout_width="match_parent" android:layout_height="18dp" android:layout_marginTop="22dp" android:orientation="horizontal">SEGMENTS</LinearLayout>
             </LinearLayout>
           </LinearLayout>"""
+          layout = layout.replace("WEEKDAYS", weekdays).replace("ROWS", "".join(rows)).replace("SEGMENTS", segments)
           (root / "res/layout/calendar_widget.xml").write_text(layout)
-          drawable = root / "res/drawable"
-          drawable.mkdir(parents=True, exist_ok=True)
-          (drawable / "day_today.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval"><solid android:color="#FF5B91F5"/></shape>')
-          (drawable / "segment_empty.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><corners android:radius="4dp"/><solid android:color="#FF30303A"/></shape>')
-          (drawable / "segment_filled.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><corners android:radius="4dp"/><solid android:color="#FF5B91F5"/></shape>')
+          (root / "res/drawable/day_today.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#FF5794F5"/><corners android:radius="22dp"/></shape>')
+          (root / "res/drawable/segment_empty.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#FF303039"/><corners android:radius="5dp"/></shape>')
+          (root / "res/drawable/segment_filled.xml").write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#FF5794F5"/><corners android:radius="5dp"/></shape>')
           provider = """package com.soulcalendar
-
           import android.appwidget.AppWidgetManager
           import android.appwidget.AppWidgetProvider
           import android.content.Context
@@ -85,122 +76,69 @@ jobs:
           import java.time.YearMonth
           import java.time.format.TextStyle
           import java.util.Locale
-
           class CalendarWidgetProvider : AppWidgetProvider() {
-              override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-                  ids.forEach { update(context, manager, it) }
+            override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) { ids.forEach { update(context, manager, it) } }
+            override fun onReceive(context: Context, intent: Intent) {
+              super.onReceive(context, intent)
+              if (intent.action in listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) {
+                val manager = AppWidgetManager.getInstance(context)
+                val component = android.content.ComponentName(context, CalendarWidgetProvider::class.java)
+                manager.getAppWidgetIds(component).forEach { update(context, manager, it) }
               }
-              override fun onReceive(context: Context, intent: Intent) {
-                  super.onReceive(context, intent)
-                  if (intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
-                      val manager = AppWidgetManager.getInstance(context)
-                      val component = android.content.ComponentName(context, CalendarWidgetProvider::class.java)
-                      manager.getAppWidgetIds(component).forEach { update(context, manager, it) }
-                  }
+            }
+            companion object {
+              private val ru = Locale("ru")
+              fun update(context: Context, manager: AppWidgetManager, id: Int) {
+                val today = LocalDate.now()
+                val ym = YearMonth.from(today)
+                val views = RemoteViews(context.packageName, R.layout.calendar_widget)
+                views.setTextViewText(R.id.month, ym.month.getDisplayName(TextStyle.FULL, ru).uppercase(ru))
+                val offset = ym.atDay(1).dayOfWeek.value - 1
+                val previous = ym.minusMonths(1)
+                for (i in 0 until 42) {
+                  val day = i - offset + 1
+                  val inMonth = day in 1..ym.lengthOfMonth()
+                  val shown = when { day < 1 -> previous.lengthOfMonth() + day; day > ym.lengthOfMonth() -> day - ym.lengthOfMonth(); else -> day }
+                  val viewId = context.resources.getIdentifier("day_$i", "id", context.packageName)
+                  views.setTextViewText(viewId, shown.toString())
+                  val isToday = inMonth && day == today.dayOfMonth
+                  views.setTextColor(viewId, if (isToday) android.graphics.Color.WHITE else if (inMonth) android.graphics.Color.rgb(230,230,235) else android.graphics.Color.rgb(104,106,115))
+                  if (isToday) views.setInt(viewId, "setBackgroundResource", R.drawable.day_today) else views.setInt(viewId, "setBackgroundResource", 0)
+                }
+                val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
+                views.setTextViewText(R.id.percent, "$progress%")
+                val filled = (progress * 13 + 99) / 100
+                for (i in 0 until 13) {
+                  val viewId = context.resources.getIdentifier("seg_$i", "id", context.packageName)
+                  views.setInt(viewId, "setBackgroundResource", if (i < filled) R.drawable.segment_filled else R.drawable.segment_empty)
+                }
+                manager.updateAppWidget(id, views)
               }
-              companion object {
-                  private val ru = Locale("ru")
-                  fun update(context: Context, manager: AppWidgetManager, id: Int) {
-                      val today = LocalDate.now()
-                      val ym = YearMonth.from(today)
-                      val offset = ym.atDay(1).dayOfWeek.value - 1
-                      val previous = ym.minusMonths(1)
-                      val views = RemoteViews(context.packageName, R.layout.calendar_widget)
-                      views.setTextViewText(R.id.month, ym.month.getDisplayName(TextStyle.FULL, ru).uppercase(ru))
-                      for (i in 0 until 42) {
-                          val date = i - offset + 1
-                          val inMonth = date in 1..ym.lengthOfMonth()
-                          val shown = when {
-                              date < 1 -> previous.lengthOfMonth() + date
-                              date > ym.lengthOfMonth() -> date - ym.lengthOfMonth()
-                              else -> date
-                          }
-                          val viewId = context.resources.getIdentifier("day_$i", "id", context.packageName)
-                          views.setTextViewText(viewId, shown.toString())
-                          val isToday = inMonth && date == today.dayOfMonth
-                          views.setTextColor(viewId, if (isToday) android.graphics.Color.WHITE else if (inMonth) android.graphics.Color.rgb(232,232,237) else android.graphics.Color.rgb(92,92,102))
-                          if (isToday) views.setInt(viewId, "setBackgroundResource", R.drawable.day_today)
-                          else views.setInt(viewId, "setBackgroundResource", 0)
-                      }
-                      val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
-                      views.setTextViewText(R.id.percent, "$progress%")
-                      val filled = (progress * 13 + 99) / 100
-                      for (i in 0 until 13) {
-                          val viewId = context.resources.getIdentifier("seg_$i", "id", context.packageName)
-                          views.setInt(viewId, "setBackgroundResource", if (i < filled) R.drawable.segment_filled else R.drawable.segment_empty)
-                      }
-                      manager.updateAppWidget(id, views)
-                  }
-              }
-          }
-          """
+            }
+          }"""
           (root / "java/com/soulcalendar/CalendarWidgetProvider.kt").write_text(provider)
-          print("Generated fixed 7x6 calendar grid and 12 separate progress segments.")
           PY
 
-      - name: Prevent text clipping and enforce reference widget size
+      - name: Set widget size
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("source/SoulCalendar/app/src/main/res")
-          layout = root / "layout/calendar_widget.xml"
-          s = layout.read_text()
-          s = s.replace('android:layout_height="28dp" android:gravity="center_vertical|start" android:textColor="#FFF2F2F5" android:textSize="21sp"', 'android:layout_height="24dp" android:gravity="center_vertical|start" android:singleLine="true" android:ellipsize="none" android:textColor="#FFF2F2F5" android:textSize="19sp"')
-          s = s.replace('android:layout_height="23dp" android:orientation="horizontal"', 'android:layout_height="20dp" android:orientation="horizontal"')
-          s = s.replace('android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="16sp"', 'android:layout_height="20dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFE8E8ED" android:textSize="14sp"')
-          s = s.replace('android:layout_height="23dp" android:layout_weight="1" android:gravity="center" android:text=', 'android:layout_height="20dp" android:layout_weight="1" android:gravity="center" android:text=')
-          s = s.replace('android:textSize="16sp" />', 'android:textSize="14sp" />')
-          s = s.replace('android:textSize="76sp"', 'android:textSize="56sp"')
-          s = s.replace('android:layout_marginTop="18dp"', 'android:layout_marginTop="12dp"')
-          layout.write_text(s)
-          info = root / "xml/calendar_widget_info.xml"
-          info.write_text("""<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="330dp" android:minHeight="180dp"
-              android:targetCellWidth="6" android:targetCellHeight="3"
-              android:updatePeriodMillis="0" android:initialLayout="@layout/calendar_widget"
-              android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
-              android:description="@string/widget_description"/>""")
-          print("Applied compact, non-clipping dimensions for a 6x3 widget.")
-          PY
-
-      - name: Align Java and Kotlin JVM targets
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("source/SoulCalendar/app/build.gradle.kts")
-          s = p.read_text()
-          s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
-          s = s.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
-          s = s.replace('jvmTarget = "8"', 'jvmTarget = "17"')
-          if "compileOptions" not in s:
-              s = s.replace("android {", """android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }""", 1)
-          elif "sourceCompatibility" not in s or "targetCompatibility" not in s:
-              raise SystemExit("compileOptions exists but is incomplete; refusing to guess")
-          p.write_text(s)
-          print("Java/Kotlin JVM target aligned to 17")
-          PY
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+          cat > source/SoulCalendar/app/src/main/res/xml/calendar_widget_info.xml <<'EOF'
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="330dp"
+              android:minHeight="230dp"
+              android:targetCellWidth="6"
+              android:targetCellHeight="4"
+              android:updatePeriodMillis="0"
+              android:initialLayout="@layout/calendar_widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen"
+              android:description="@string/widget_description"/>
+          EOF
 
       - name: Build APK
-        run: |
-          gradle --no-daemon -p source/SoulCalendar :app:assembleDebug
+        run: gradle --no-daemon -p source/SoulCalendar :app:assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: SoulCalendar-debug-apk
           path: source/SoulCalendar/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
