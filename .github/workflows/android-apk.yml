@@ -134,8 +134,18 @@ jobs:
               android:description="@string/widget_description"/>
           EOF
 
+      - name: Align Kotlin and Java bytecode targets
+        run: |
+          cat > source/SoulCalendar/target-fix.gradle <<'EOF'
+          allprojects {
+            tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              kotlinOptions.jvmTarget = "1.8"
+            }
+          }
+          EOF
+
       - name: Build APK
-        run: gradle --no-daemon -p source/SoulCalendar :app:assembleDebug
+        run: gradle --no-daemon -I source/SoulCalendar/target-fix.gradle -p source/SoulCalendar :app:assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
