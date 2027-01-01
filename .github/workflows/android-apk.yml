@@ -1,13 +1,10 @@
 name: Build Soul Calendar APK
-
 on:
   workflow_dispatch:
   push:
     branches: [ "main" ]
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -132,8 +129,10 @@ jobs:
         run: |
           cat > source/SoulCalendar/target-fix.gradle <<'EOF'
           allprojects {
-            tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-              kotlinOptions.jvmTarget = "1.8"
+            afterEvaluate {
+              tasks.matching { it.class.name.contains("KotlinCompile") }.configureEach {
+                kotlinOptions.jvmTarget = "1.8"
+              }
             }
           }
           EOF
