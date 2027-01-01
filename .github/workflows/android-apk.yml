@@ -22,6 +22,15 @@ jobs:
           mkdir -p source
           unzip -q SoulCalendar_fixed.zip -d source
 
+      - name: Inspect widget source
+        run: |
+          echo "=== SOURCE FILES ==="
+          find source/SoulCalendar/app/src -type f | sort
+          echo "=== MANIFEST ==="
+          find source/SoulCalendar/app/src -name AndroidManifest.xml -exec cat {} \\;
+          echo "=== WIDGET PROVIDER SOURCES ==="
+          find source/SoulCalendar/app/src -type f \\( -name '*.kt' -o -name '*.java' -o -name '*.xml' \\) -print0 | xargs -0 grep -lE 'AppWidgetProvider|RemoteViews|onUpdate' | while read f; do echo "=== $f ==="; cat "$f"; done
+
       - name: Align Java and Kotlin JVM targets
         run: |
           python3 - <<'PY'
