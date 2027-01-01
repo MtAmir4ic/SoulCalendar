@@ -40,7 +40,7 @@ jobs:
           echo "=== KOTLIN/JAVA SOURCES ==="
           find source -type f \( -name '*.kt' -o -name '*.java' \) -print -exec cat {} \;
 
-      - name: Build launcher-safe calendar widget
+      - name: Restore classic design with launcher-safe RemoteViews
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -48,40 +48,71 @@ jobs:
           layout = """<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:padding="12dp"
+              android:orientation="horizontal"
               android:gravity="center_vertical"
-              android:background="#FF17171D">
-              <TextView
-                  android:id="@+id/month"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="ЯНВАРЬ"
-                  android:textColor="#FFFFFFFF"
-                  android:textSize="16sp"
-                  android:textStyle="bold"/>
-              <TextView
-                  android:id="@+id/calendar_content"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="5dp"
-                  android:fontFamily="monospace"
-                  android:gravity="center"
-                  android:includeFontPadding="false"
-                  android:lineSpacingExtra="2dp"
-                  android:text="ПН ВТ СР ЧТ ПТ СБ ВС\n01 02 03 04 05 06 07"
-                  android:textColor="#FFE7E7EC"
-                  android:textSize="11sp"/>
-              <TextView
-                  android:id="@+id/percent"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="6dp"
-                  android:gravity="end"
-                  android:text="0% месяца прошло"
-                  android:textColor="#FF9BA7FF"
-                  android:textSize="12sp"
-                  android:textStyle="bold"/>
+              android:padding="12dp"
+              android:background="@drawable/widget_bg">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="match_parent"
+                  android:layout_weight="1.18"
+                  android:orientation="vertical"
+                  android:gravity="center_vertical">
+                  <TextView
+                      android:id="@+id/month"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="ЯНВАРЬ"
+                      android:textColor="#FFF2F2F5"
+                      android:textSize="16sp"
+                      android:textStyle="bold"
+                      android:letterSpacing="0.04"
+                      android:paddingBottom="5dp"/>
+                  <TextView
+                      android:id="@+id/calendar_content"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:fontFamily="monospace"
+                      android:gravity="center"
+                      android:includeFontPadding="false"
+                      android:lineSpacingExtra="2dp"
+                      android:text="П В С Ч П С В\n01 02 03 04 05 06 07"
+                      android:textColor="#FFE6E6EB"
+                      android:textSize="8sp"/>
+              </LinearLayout>
+              <View
+                  android:layout_width="1dp"
+                  android:layout_height="match_parent"
+                  android:background="#FF34343D"
+                  android:layout_marginStart="7dp"
+                  android:layout_marginEnd="12dp"
+                  android:layout_marginTop="8dp"
+                  android:layout_marginBottom="8dp"/>
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="match_parent"
+                  android:layout_weight="0.92"
+                  android:orientation="vertical"
+                  android:gravity="center">
+                  <TextView
+                      android:id="@+id/percent"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="3%"
+                      android:textColor="#FFFFFFFF"
+                      android:textSize="42sp"
+                      android:fontFamily="sans"/>
+                  <TextView
+                      android:id="@+id/segments"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="10dp"
+                      android:gravity="center"
+                      android:text="▰ ▱ ▱ ▱ ▱ ▱ ▱ ▱ ▱ ▱ ▱ ▱ ▱"
+                      android:textColor="#FF9BA7FF"
+                      android:textSize="10sp"
+                      android:fontFamily="monospace"/>
+              </LinearLayout>
           </LinearLayout>"""
           (root / "res/layout/calendar_widget.xml").write_text(layout)
           provider = """package com.soulcalendar
@@ -93,6 +124,7 @@ jobs:
           import android.widget.RemoteViews
           import java.time.LocalDate
           import java.time.YearMonth
+          import java.time.format.TextStyle
           import java.util.Locale
 
           class CalendarWidgetProvider : AppWidgetProvider() {
@@ -112,34 +144,45 @@ jobs:
               }
 
               companion object {
+                  private val ru = Locale("ru")
+                  private val weekdays = listOf("П", "В", "С", "Ч", "П", "С", "В")
+
                   fun update(context: Context, manager: AppWidgetManager, id: Int) {
                       val today = LocalDate.now()
                       val ym = YearMonth.from(today)
-                      val ru = Locale("ru")
-                      val month = ym.month.getDisplayName(java.time.format.TextStyle.FULL, ru).uppercase(ru)
-                      val firstOffset = ym.atDay(1).dayOfWeek.value - 1
-                      val lines = mutableListOf("ПН ВТ СР ЧТ ПТ СБ ВС")
-                      var day = 1
-                      repeat(6) {
-                          val cells = (0..6).map { col ->
-                              val position = it * 7 + col
-                              if (position < firstOffset || day > ym.lengthOfMonth()) "  "
-                              else String.format(ru, "%2d", day++)
+                      val month = ym.month.getDisplayName(TextStyle.FULL, ru).uppercase(ru)
+                      val offset = ym.atDay(1).dayOfWeek.value - 1
+                      val previous = ym.minusMonths(1)
+                      val cells = mutableListOf<Pair<Int, Boolean>>()
+                      repeat(offset) { i -> cells.add((previous.lengthOfMonth() - offset + i + 1) to false) }
+                      for (day in 1..ym.lengthOfMonth()) cells.add(day to true)
+                      var nextDay = 1
+                      while (cells.size < 42) cells.add(nextDay++ to false)
+
+                      val lines = mutableListOf(weekdays.joinToString(" "))
+                      for (week in 0 until 6) {
+                          val row = cells.subList(week * 7, week * 7 + 7).map { (day, inMonth) ->
+                              val isToday = inMonth && day == today.dayOfMonth
+                              String.format(ru, "%2d", day) + if (isToday) "*" else " "
                           }
-                          lines.add(cells.joinToString(" "))
+                          lines.add(row.joinToString(" "))
                       }
+
                       val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
+                      val filled = (progress * 13 + 99) / 100
+                      val bar = (0 until 13).joinToString(" ") { if (it < filled) "▰" else "▱" }
                       val views = RemoteViews(context.packageName, R.layout.calendar_widget)
                       views.setTextViewText(R.id.month, month)
                       views.setTextViewText(R.id.calendar_content, lines.joinToString("\\n"))
-                      views.setTextViewText(R.id.percent, "$progress% месяца прошло")
+                      views.setTextViewText(R.id.percent, "$progress%")
+                      views.setTextViewText(R.id.segments, bar)
                       manager.updateAppWidget(id, views)
                   }
               }
           }
           """
           (root / "java/com/soulcalendar/CalendarWidgetProvider.kt").write_text(provider)
-          print("Generated simple launcher-safe widget.")
+          print("Restored classic horizontal design, rounded background, calendar and month progress.")
           PY
 
       - name: Align Java and Kotlin JVM targets
