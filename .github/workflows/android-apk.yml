@@ -55,7 +55,7 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal">WEEKDAYS</LinearLayout>
               ROWS
             </LinearLayout>
-            <View android:layout_width="1dp" android:layout_height="86%" android:layout_marginStart="16dp" android:layout_marginEnd="24dp" android:background="#FF34343D"/>
+            <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:layout_marginStart="16dp" android:layout_marginEnd="24dp" android:background="#FF34343D"/>
             <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.92" android:orientation="vertical" android:gravity="center">
               <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="82sp" android:fontFamily="sans"/>
               <LinearLayout android:id="@+id/segments" android:layout_width="match_parent" android:layout_height="18dp" android:layout_marginTop="22dp" android:orientation="horizontal">SEGMENTS</LinearLayout>
