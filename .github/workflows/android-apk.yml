@@ -40,33 +40,49 @@ jobs:
           echo "=== KOTLIN/JAVA SOURCES ==="
           find source -type f \( -name '*.kt' -o -name '*.java' \) -print -exec cat {} \;
 
-      - name: Build static calendar widget compatible with launchers
+      - name: Build launcher-safe calendar widget
         run: |
           python3 - <<'PY'
           from pathlib import Path
           root = Path("source/SoulCalendar/app/src/main")
-          ids = [f"day_{i}" for i in range(49)]
-          rows = []
-          for row in range(7):
-              cells = []
-              for col in range(7):
-                  i = row * 7 + col
-                  cells.append(f'<TextView android:id="@+id/{ids[i]}" android:layout_width="0dp" android:layout_height="25dp" android:layout_weight="1" android:gravity="center" android:text=" " android:textColor="#FFE7E7EC" android:textSize="11sp"/>')
-              rows.append('<LinearLayout android:layout_width="match_parent" android:layout_height="25dp" android:orientation="horizontal">' + ''.join(cells) + '</LinearLayout>')
-          segs = ''.join(f'<View android:id="@+id/seg_{i}" android:layout_width="0dp" android:layout_height="5dp" android:layout_weight="1" android:layout_marginEnd="2dp" android:background="#FF555660"/>' for i in range(13))
-          layout = '''<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent" android:layout_height="match_parent"
-              android:orientation="horizontal" android:gravity="center_vertical"
-              android:padding="10dp" android:background="#FF17171D">
-              <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.2" android:orientation="vertical" android:gravity="center_vertical">
-                <TextView android:id="@+id/month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ЯНВАРЬ" android:textColor="#FFF2F2F5" android:textSize="16sp" android:textStyle="bold" android:paddingBottom="3dp"/>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="25dp" android:orientation="horizontal">''' + ''.join(f'<TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:text="{d}" android:textColor="#FF92939C" android:textSize="10sp"/>' for d in ["П","В","С","Ч","П","С","В"]) + '''</LinearLayout>''' + ''.join(rows) + '''</LinearLayout>
-              <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginHorizontal="8dp" android:background="#FF34343D"/>
-              <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.8" android:orientation="vertical" android:gravity="center">
-                <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0%" android:textColor="#FFFFFFFF" android:textSize="38sp"/>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="6dp" android:orientation="horizontal" android:layout_marginTop="8dp">''' + segs + '''</LinearLayout>
-              </LinearLayout>
-          </LinearLayout>'''
+          layout = """<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="12dp"
+              android:gravity="center_vertical"
+              android:background="#FF17171D">
+              <TextView
+                  android:id="@+id/month"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="ЯНВАРЬ"
+                  android:textColor="#FFFFFFFF"
+                  android:textSize="16sp"
+                  android:textStyle="bold"/>
+              <TextView
+                  android:id="@+id/calendar_content"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="5dp"
+                  android:fontFamily="monospace"
+                  android:gravity="center"
+                  android:includeFontPadding="false"
+                  android:lineSpacingExtra="2dp"
+                  android:text="ПН ВТ СР ЧТ ПТ СБ ВС\n01 02 03 04 05 06 07"
+                  android:textColor="#FFE7E7EC"
+                  android:textSize="11sp"/>
+              <TextView
+                  android:id="@+id/percent"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:gravity="end"
+                  android:text="0% месяца прошло"
+                  android:textColor="#FF9BA7FF"
+                  android:textSize="12sp"
+                  android:textStyle="bold"/>
+          </LinearLayout>"""
           (root / "res/layout/calendar_widget.xml").write_text(layout)
           provider = """package com.soulcalendar
 
@@ -77,55 +93,53 @@ jobs:
           import android.widget.RemoteViews
           import java.time.LocalDate
           import java.time.YearMonth
-          import java.time.format.TextStyle
           import java.util.Locale
 
           class CalendarWidgetProvider : AppWidgetProvider() {
               override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
                   ids.forEach { update(context, manager, it) }
               }
+
               override fun onReceive(context: Context, intent: Intent) {
                   super.onReceive(context, intent)
-                  if (intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
+                  if (intent.action == Intent.ACTION_DATE_CHANGED ||
+                      intent.action == Intent.ACTION_TIME_CHANGED ||
+                      intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
                       val manager = AppWidgetManager.getInstance(context)
                       val component = android.content.ComponentName(context, CalendarWidgetProvider::class.java)
                       manager.getAppWidgetIds(component).forEach { update(context, manager, it) }
                   }
               }
+
               companion object {
-                  private val dayIds = intArrayOf(""" + ", ".join(f"R.id.day_{i}" for i in range(49)) + """)
-                  private val segmentIds = intArrayOf(""" + ", ".join(f"R.id.seg_{i}" for i in range(13)) + """)
                   fun update(context: Context, manager: AppWidgetManager, id: Int) {
                       val today = LocalDate.now()
                       val ym = YearMonth.from(today)
-                      val views = RemoteViews(context.packageName, R.layout.calendar_widget)
                       val ru = Locale("ru")
-                      views.setTextViewText(R.id.month, ym.month.getDisplayName(TextStyle.FULL, ru).uppercase(ru))
-                      val offset = ym.atDay(1).dayOfWeek.value - 1
-                      val prev = ym.minusMonths(1)
-                      val days = mutableListOf<Pair<Int, Boolean>>()
-                      repeat(offset) { i -> days.add((prev.lengthOfMonth() - offset + i + 1) to false) }
-                      for (d in 1..ym.lengthOfMonth()) days.add(d to true)
-                      var next = 1
-                      while (days.size < 49) days.add(next++ to false)
-                      days.take(49).forEachIndexed { index, item ->
-                          val (day, inMonth) = item
-                          views.setTextViewText(dayIds[index], day.toString())
-                          val isToday = inMonth && day == today.dayOfMonth
-                          views.setTextColor(dayIds[index], if (isToday) 0xFFFFFFFF.toInt() else if (inMonth) 0xFFE6E6EB.toInt() else 0xFF686A73.toInt())
-                          if (isToday) views.setInt(dayIds[index], "setBackgroundColor", 0xFF5965A8.toInt())
+                      val month = ym.month.getDisplayName(java.time.format.TextStyle.FULL, ru).uppercase(ru)
+                      val firstOffset = ym.atDay(1).dayOfWeek.value - 1
+                      val lines = mutableListOf("ПН ВТ СР ЧТ ПТ СБ ВС")
+                      var day = 1
+                      repeat(6) {
+                          val cells = (0..6).map { col ->
+                              val position = it * 7 + col
+                              if (position < firstOffset || day > ym.lengthOfMonth()) "  "
+                              else String.format(ru, "%2d", day++)
+                          }
+                          lines.add(cells.joinToString(" "))
                       }
                       val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
-                      views.setTextViewText(R.id.percent, "$progress%")
-                      val filled = (progress * 13 + 99) / 100
-                      segmentIds.forEachIndexed { index, viewId -> views.setInt(viewId, "setBackgroundColor", if (index < filled) 0xFF9BA7FF.toInt() else 0xFF454650.toInt()) }
+                      val views = RemoteViews(context.packageName, R.layout.calendar_widget)
+                      views.setTextViewText(R.id.month, month)
+                      views.setTextViewText(R.id.calendar_content, lines.joinToString("\\n"))
+                      views.setTextViewText(R.id.percent, "$progress% месяца прошло")
                       manager.updateAppWidget(id, views)
                   }
               }
           }
           """
           (root / "java/com/soulcalendar/CalendarWidgetProvider.kt").write_text(provider)
-          print("Static RemoteViews calendar layout generated.")
+          print("Generated simple launcher-safe widget.")
           PY
 
       - name: Align Java and Kotlin JVM targets
