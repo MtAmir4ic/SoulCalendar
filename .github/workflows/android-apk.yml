@@ -13,21 +13,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Extract project
         run: |
           mkdir -p source
           unzip -q SoulCalendar_fixed.zip -d source
-
       - name: Rebuild widget layout to match reference
         shell: bash
         run: |
@@ -118,7 +114,6 @@ jobs:
           }"""
           (root / "java/com/soulcalendar/CalendarWidgetProvider.kt").write_text(provider)
           PY
-
       - name: Set widget size
         run: |
           cat > source/SoulCalendar/app/src/main/res/xml/calendar_widget_info.xml <<'EOF'
@@ -133,7 +128,6 @@ jobs:
               android:widgetCategory="home_screen"
               android:description="@string/widget_description"/>
           EOF
-
       - name: Align Kotlin and Java bytecode targets
         run: |
           cat > source/SoulCalendar/target-fix.gradle <<'EOF'
@@ -143,10 +137,9 @@ jobs:
             }
           }
           EOF
-
       - name: Build APK
-        run: gradle --no-daemon -I source/SoulCalendar/target-fix.gradle -p source/SoulCalendar :app:assembleDebug
-
+        working-directory: source/SoulCalendar
+        run: gradle --no-daemon -I target-fix.gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: SoulCalendar-debug-apk
