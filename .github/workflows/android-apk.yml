@@ -3,7 +3,8 @@ name: Build Soul Calendar APK
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -11,25 +12,30 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Download repository
+        uses: actions/checkout@v4
 
-      - name: Unpack project
+      - name: Extract SoulCalendar project
         run: |
-          mkdir source
-          unzip -q SoulCalendar.zip -d source
+          mkdir -p source
+          unzip -q SoulCalendar_fixed.zip -d source
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: gradle --no-daemon -p source/SoulCalendar :app:assembleDebug
+        run: |
+          gradle --no-daemon -p source/SoulCalendar :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
