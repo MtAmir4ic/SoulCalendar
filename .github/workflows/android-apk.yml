@@ -40,6 +40,116 @@ jobs:
           echo "=== KOTLIN/JAVA SOURCES ==="
           find source -type f \( -name '*.kt' -o -name '*.java' \) -print -exec cat {} \;
 
+      - name: Replace dynamic widget views with static RemoteViews layout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          root = Path("source/SoulCalendar/app/src/main")
+          layout = root / "res/layout/calendar_widget.xml"
+          android = "{http://schemas.android.com/apk/res/android}"
+          lines = [
+            '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="7dp" android:background="@drawable/widget_bg">',
+            '  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">',
+            '    <TextView android:id="@+id/month" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="ЯНВАРЬ" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold"/>',
+            '    <TextView android:id="@+id/percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0%" android:textColor="#FFB8C6D9" android:textSize="10sp"/>',
+            '  </LinearLayout>',
+            '  <GridLayout android:id="@+id/calendar_grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:columnCount="7" android:rowCount="7" android:useDefaultMargins="false">'
+          ]
+          for i in range(49):
+            lines.append(f'    <TextView android:id="@+id/day_{i}" android:layout_width="0dp" android:layout_height="match_parent" android:layout_columnWeight="1" android:layout_rowWeight="1" android:gravity="center" android:textSize="9sp" android:textColor="#FFE6E6EB" android:includeFontPadding="false"/>')
+          lines += [
+            '  </GridLayout>',
+            '  <LinearLayout android:id="@+id/segments" android:layout_width="match_parent" android:layout_height="4dp" android:orientation="horizontal" android:layout_marginTop="3dp">'
+          ]
+          for i in range(13):
+            lines.append(f'    <View android:id="@+id/segment_{i}" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="2dp" android:background="@drawable/segment_off"/>')
+          lines += ['  </LinearLayout>', '</LinearLayout>']
+          layout.write_text("\n".join(lines) + "\n")
+
+          provider = r'''package com.soulcalendar
+
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.widget.RemoteViews
+          import java.time.LocalDate
+          import java.time.YearMonth
+          import java.time.format.TextStyle
+          import java.util.Locale
+
+          class CalendarWidgetProvider : AppWidgetProvider() {
+              override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+                  ids.forEach { update(context, manager, it) }
+              }
+
+              override fun onReceive(context: Context, intent: Intent) {
+                  super.onReceive(context, intent)
+                  if (intent.action == Intent.ACTION_DATE_CHANGED ||
+                      intent.action == Intent.ACTION_TIME_CHANGED ||
+                      intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
+                      val manager = AppWidgetManager.getInstance(context)
+                      val component = ComponentName(context, CalendarWidgetProvider::class.java)
+                      manager.getAppWidgetIds(component).forEach { update(context, manager, it) }
+                  }
+              }
+
+              companion object {
+                  private val ru = Locale("ru")
+                  private val weekdays = listOf("П", "В", "С", "Ч", "П", "С", "В")
+
+                  fun update(context: Context, manager: AppWidgetManager, id: Int) {
+                      val today = LocalDate.now()
+                      val ym = YearMonth.from(today)
+                      val views = RemoteViews(context.packageName, R.layout.calendar_widget)
+                      views.setTextViewText(R.id.month, ym.month.getDisplayName(TextStyle.FULL, ru).uppercase(ru))
+                      views.setTextViewText(R.id.percent, "${today.dayOfMonth * 100 / ym.lengthOfMonth()}%")
+
+                      val cells = mutableListOf<Pair<String, Boolean>>()
+                      weekdays.forEach { cells.add(it to false) }
+                      val offset = ym.atDay(1).dayOfWeek.value - 1
+                      val previous = ym.minusMonths(1)
+                      repeat(offset) { i -> cells.add((previous.lengthOfMonth() - offset + i + 1).toString() to false) }
+                      for (day in 1..ym.lengthOfMonth()) cells.add(day.toString() to true)
+                      var next = 1
+                      while (cells.size < 49) cells.add((next++).toString() to false)
+
+                      cells.take(49).forEachIndexed { index, (label, inMonth) ->
+                          val viewId = context.resources.getIdentifier("day_$index", "id", context.packageName)
+                          views.setTextViewText(viewId, label)
+                          val isToday = index >= 7 && inMonth && label.toInt() == today.dayOfMonth
+                          val color = when {
+                              index < 7 -> 0xFF92939C.toInt()
+                              isToday -> 0xFFFFFFFF.toInt()
+                              !inMonth -> 0xFF686A73.toInt()
+                              else -> 0xFFE6E6EB.toInt()
+                          }
+                          views.setTextColor(viewId, color)
+                          views.setInt(viewId, "setBackgroundResource", if (isToday) R.drawable.today_bg else 0)
+                      }
+
+                      val progress = today.dayOfMonth * 100 / ym.lengthOfMonth()
+                      val filled = (progress * 13 + 99) / 100
+                      repeat(13) { index ->
+                          val viewId = context.resources.getIdentifier("segment_$index", "id", context.packageName)
+                          views.setInt(viewId, "setBackgroundResource",
+                              if (index < filled) R.drawable.segment_on else R.drawable.segment_off)
+                      }
+                      manager.updateAppWidget(id, views)
+                  }
+              }
+          }
+          '''
+          # Remove indentation inherited from the workflow block.
+          import textwrap
+          src = textwrap.dedent(provider)
+          (root / "java/com/soulcalendar/CalendarWidgetProvider.kt").write_text(src)
+          print("Widget now uses only static RemoteViews children (no addView/removeAllViews).")
+          PY
+
       - name: Align Java and Kotlin JVM targets
         run: |
           python3 - <<'PY'
