@@ -27,7 +27,7 @@ jobs:
           echo "=== SOURCE FILES ==="
           find source/SoulCalendar/app/src -type f | sort
           echo "=== MANIFEST ==="
-          find source/SoulCalendar/app/src -name AndroidManifest.xml -exec cat {} \\;
+          find source/SoulCalendar/app/src -name AndroidManifest.xml -print -exec cat {} +
           echo "=== WIDGET PROVIDER SOURCES ==="
           find source/SoulCalendar/app/src -type f \\( -name '*.kt' -o -name '*.java' -o -name '*.xml' \\) -print0 | xargs -0 grep -lE 'AppWidgetProvider|RemoteViews|onUpdate' | while read f; do echo "=== $f ==="; cat "$f"; done
 
